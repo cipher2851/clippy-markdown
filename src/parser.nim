@@ -124,12 +124,31 @@ proc parseDestination(inner: string): (string, string) =
 
 proc collectRefs(lines: seq[string]): Table[string, RefInfo] =
   result = initTable[string, RefInfo]()
+  var inFence = false
+  var fenceChar = ' '
+  var fenceLen = 0
   for line in lines:
     let t = line.strip()
+    let indent = leadingIndent(line)
+    if inFence:
+      var closeLen = 0
+      while closeLen < t.len and t[closeLen] == fenceChar:
+        closeLen += 1
+      if closeLen >= fenceLen and indent <= 3:
+        let rest = if closeLen < t.len: t[closeLen .. ^1].strip() else: ""
+        if rest == "":
+          inFence = false
+      continue
+    if indent <= 3 and (t.startsWith("```") or t.startsWith("~~~")):
+      inFence = true
+      fenceChar = t[0]
+      fenceLen = 0
+      while fenceLen < t.len and t[fenceLen] == fenceChar:
+        fenceLen += 1
+      continue
     if t.len == 0 or not t.startsWith("["): continue
     if t.startsWith("[^"): continue
-    let leading = leadingIndent(line)
-    if leading > 3: continue
+    if indent > 3: continue
     let close = findMatchingBracket(t, 0)
     if close <= 1: continue
     if close + 1 >= t.len or t[close + 1] != ':': continue
@@ -485,9 +504,30 @@ proc parse*(p: Parser, md: string): string =
   p.refs = collectRefs(lines)
 
   var footnoteDefs = initOrderedTable[string, string]()
+  var inFence = false
+  var fenceChar = ' '
+  var fenceLen = 0
   for line in lines:
     let t = line.strip()
+    let indent = leadingIndent(line)
+    if inFence:
+      var closeLen = 0
+      while closeLen < t.len and t[closeLen] == fenceChar:
+        closeLen += 1
+      if closeLen >= fenceLen and indent <= 3:
+        let rest = if closeLen < t.len: t[closeLen .. ^1].strip() else: ""
+        if rest == "":
+          inFence = false
+      continue
+    if indent <= 3 and (t.startsWith("```") or t.startsWith("~~~")):
+      inFence = true
+      fenceChar = t[0]
+      fenceLen = 0
+      while fenceLen < t.len and t[fenceLen] == fenceChar:
+        fenceLen += 1
+      continue
     if not t.startsWith("[^"): continue
+    if indent > 3: continue
     let close = findMatchingBracket(t, 0)
     if close < 3: continue
     if close + 1 >= t.len or t[close + 1] != ':': continue
@@ -509,9 +549,8 @@ proc parse*(p: Parser, md: string): string =
       continue
     let blockIndent = leadingIndent(line)
     if blockIndent <= 3 and isRefDef(trimmed):
-      if line.len - trimmed.len <= 3:
-        i += 1
-        continue
+      i += 1
+      continue
     if blockIndent <= 3 and trimmed.startsWith("<!--"):
       let endPos = trimmed.find("-->")
       if endPos >= 0:
@@ -670,7 +709,7 @@ proc parse*(p: Parser, md: string): string =
       continue
     var paraLines: seq[string] = @[]
     while i < n and lines[i].strip() != "" and not isBlockStart(lines[i].strip(), lines, i):
-      if lines[i].len - lines[i].strip().len <= 3 and isRefDef(lines[i].strip()):
+      if leadingIndent(lines[i]) <= 3 and isRefDef(lines[i].strip()):
         i += 1
         continue
       paraLines.add lines[i].strip()
