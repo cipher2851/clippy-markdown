@@ -159,3 +159,7 @@ suite "clippy markdown parser":
     let p = newParser()
     let html = p.parse("    line 1\n\n   \tline 2")
     check html == "<pre><code>line 1\n\nline 2</code></pre>"
+
+  test "indented fenced code block strips common indentation":
+    let p = newParser()
+    check p.parse("  ```\n  code\n  ```") == "<pre><code>code</code></pre>"

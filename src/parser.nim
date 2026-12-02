@@ -199,16 +199,20 @@ proc stripListMarker(t: string): string =
     return t[i + 1 .. ^1].strip()
   return t
 
-proc stripIndent(s: string): string =
+proc stripIndent(s: string, cols: int = 4): string =
   var col = 0
   var i = 0
-  while i < s.len and col < 4:
+  while i < s.len and col < cols:
     if s[i] == ' ':
       col += 1
       i += 1
     elif s[i] == '\t':
-      col = 4
-      i += 1
+      let nextCol = col + (4 - (col mod 4))
+      if nextCol <= cols:
+        col = nextCol
+        i += 1
+      else:
+        break
     else:
       break
   if i >= s.len:
@@ -607,7 +611,7 @@ proc parse*(p: Parser, md: string): string =
           let rest = if closeLen < ct.len: ct[closeLen .. ^1].strip() else: ""
           if rest == "":
             break
-        codeLines.add lines[i]
+        codeLines.add stripIndent(lines[i], blockIndent)
         i += 1
       if i < n:
         i += 1
