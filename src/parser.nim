@@ -105,6 +105,42 @@ proc findMatchingBracket(s: string, openIdx: int): int =
     i += 1
   return -1
 
+proc findClosingParen(s: string, openIdx: int): int =
+  if openIdx < 0 or openIdx >= s.len or s[openIdx] != '(':
+    return -1
+  var depth = 1
+  var i = openIdx + 1
+  var inSingle = false
+  var inDouble = false
+  var inAngle = false
+  while i < s.len:
+    let c = s[i]
+    if c == '\\' and i + 1 < s.len:
+      i += 2
+      continue
+    if inDouble:
+      if c == '"':
+        inDouble = false
+    elif inSingle:
+      if c == '\'':
+        inSingle = false
+    elif inAngle:
+      if c == '>':
+        inAngle = false
+    else:
+      case c
+      of '"': inDouble = true
+      of '\'': inSingle = true
+      of '<': inAngle = true
+      of '(': depth += 1
+      of ')':
+        depth -= 1
+        if depth == 0:
+          return i
+      else: discard
+    i += 1
+  return -1
+
 proc parseDestination(inner: string): (string, string) =
   let s = inner.strip()
   if s.len == 0:
@@ -344,13 +380,8 @@ proc parseInline(text: string, refs: Table[string, RefInfo]): string =
         let alt = if j > i + 2: text[i + 2 .. j - 1] else: ""
         var k = j + 1
         if k < n and text[k] == '(':
-          var l = k + 1
-          var depthp = 1
-          while l < n and not (text[l] == ')' and depthp == 1):
-            if text[l] == '(': depthp += 1
-            elif text[l] == ')': depthp -= 1
-            l += 1
-          if l < n:
+          let l = findClosingParen(text, k)
+          if l >= 0:
             let destText = if l > k + 1: text[k + 1 .. l - 1] else: ""
             let (url, title) = parseDestination(destText)
             result.add "<img src='" & escapeAttr(url) & "' alt='" & escapeAttr(alt) & "'"
@@ -396,13 +427,8 @@ proc parseInline(text: string, refs: Table[string, RefInfo]): string =
         let linkText = if j > i + 1: text[i + 1 .. j - 1] else: ""
         var k = j + 1
         if k < n and text[k] == '(':
-          var l = k + 1
-          var depthp = 1
-          while l < n and not (text[l] == ')' and depthp == 1):
-            if text[l] == '(': depthp += 1
-            elif text[l] == ')': depthp -= 1
-            l += 1
-          if l < n:
+          let l = findClosingParen(text, k)
+          if l >= 0:
             let destText = if l > k + 1: text[k + 1 .. l - 1] else: ""
             let (url, title) = parseDestination(destText)
             result.add "<a href='" & escapeAttr(url) & "'"
