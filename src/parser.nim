@@ -696,9 +696,15 @@ proc parse*(p: Parser, md: string): string =
       continue
     if blockIndent <= 3 and isListItem(trimmed):
       var ordered = isOrderedItem(trimmed)
+      var bulletMarker = if ordered: '\0' else: (if trimmed.len > 0: trimmed[0] else: '\0')
       var items: seq[string] = @[]
-      while i < n and isListItem(lines[i].strip()) and isOrderedItem(lines[i].strip()) == ordered:
-        let t = lines[i].strip()
+      while true:
+        if i >= n: break
+        let itemLine = lines[i].strip()
+        if not isListItem(itemLine): break
+        if isOrderedItem(itemLine) != ordered: break
+        if not ordered and (itemLine.len == 0 or itemLine[0] != bulletMarker): break
+        let t = itemLine
         let content = stripListMarker(t).strip()
         var itemHtml = ""
         if content.startsWith("[ ] ") or content.startsWith("[x] ") or content.startsWith("[X] "):
