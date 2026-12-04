@@ -146,12 +146,22 @@ proc parseDestination(inner: string): (string, string) =
   if s.len == 0:
     return ("", "")
   if s.startsWith("<"):
-    let gt = s.find('>')
+    var gt = -1
+    var idx = 1
+    while idx < s.len:
+      if s[idx] == '\\' and idx + 1 < s.len:
+        idx += 2
+        continue
+      if s[idx] == '>':
+        gt = idx
+        break
+      idx += 1
     if gt >= 0:
       let url = if gt > 1: s[1 .. gt - 1] else: ""
       let rest = if gt + 1 < s.len: s[gt + 1 .. ^1].strip() else: ""
       return (url, stripTitle(rest))
-  if s.startsWith("\"") or s.startsWith("'") or s.startsWith("("):
+  let leadingSpace = inner.len > 0 and inner[0].isSpaceAscii()
+  if leadingSpace and (s.startsWith("\"") or s.startsWith("'") or s.startsWith("(")):
     return ("", stripTitle(s))
   let sp = s.find(' ')
   if sp >= 0:
@@ -218,20 +228,27 @@ proc isListItem(t: string): bool =
   if t.startsWith("* ") or t.startsWith("- ") or t.startsWith("+ "): return true
   var i = 0
   while i < t.len and t[i].isdigit(): i += 1
-  if i > 0 and i < t.len and t[i] == '.' and i + 1 < t.len and t[i + 1].isSpaceAscii(): return true
+  if i > 0 and i < t.len and (t[i] == '.' or t[i] == ')') and i + 1 < t.len and t[i + 1].isSpaceAscii(): return true
   return false
 
 proc isOrderedItem(t: string): bool =
   var i = 0
   while i < t.len and t[i].isdigit(): i += 1
-  return i > 0 and i < t.len and t[i] == '.'
+  return i > 0 and i < t.len and (t[i] == '.' or t[i] == ')')
+
+proc orderedDelimiter(t: string): char =
+  var i = 0
+  while i < t.len and t[i].isdigit(): i += 1
+  if i > 0 and i < t.len and (t[i] == '.' or t[i] == ')'):
+    return t[i]
+  return '\0'
 
 proc stripListMarker(t: string): string =
   if t.startsWith("* ") or t.startsWith("- ") or t.startsWith("+ "):
     return t[2 .. ^1]
   var i = 0
   while i < t.len and t[i].isdigit(): i += 1
-  if i < t.len and t[i] == '.':
+  if i < t.len and (t[i] == '.' or t[i] == ')'):
     return t[i + 1 .. ^1].strip()
   return t
 
@@ -696,6 +713,7 @@ proc parse*(p: Parser, md: string): string =
       continue
     if blockIndent <= 3 and isListItem(trimmed):
       var ordered = isOrderedItem(trimmed)
+      var orderedDelim = if ordered: orderedDelimiter(trimmed) else: '\0'
       var bulletMarker = if ordered: '\0' else: (if trimmed.len > 0: trimmed[0] else: '\0')
       var items: seq[string] = @[]
       while true:
@@ -703,6 +721,7 @@ proc parse*(p: Parser, md: string): string =
         let itemLine = lines[i].strip()
         if not isListItem(itemLine): break
         if isOrderedItem(itemLine) != ordered: break
+        if ordered and orderedDelimiter(itemLine) != orderedDelim: break
         if not ordered and (itemLine.len == 0 or itemLine[0] != bulletMarker): break
         let t = itemLine
         let content = stripListMarker(t).strip()
