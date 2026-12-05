@@ -94,7 +94,7 @@ proc findMatchingBracket(s: string, openIdx: int): int =
       if closePos >= 0:
         i = closePos
         continue
-      i = start + 1
+      i = start + tickCount
       continue
     if c == '[':
       depth += 1
