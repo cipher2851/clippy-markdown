@@ -228,13 +228,13 @@ proc isListItem(t: string): bool =
   if t.startsWith("* ") or t.startsWith("- ") or t.startsWith("+ "): return true
   var i = 0
   while i < t.len and t[i].isdigit(): i += 1
-  if i > 0 and i < t.len and (t[i] == '.' or t[i] == ')') and i + 1 < t.len and t[i + 1].isSpaceAscii(): return true
+  if i > 0 and i <= 9 and i < t.len and (t[i] == '.' or t[i] == ')') and i + 1 < t.len and t[i + 1].isSpaceAscii(): return true
   return false
 
 proc isOrderedItem(t: string): bool =
   var i = 0
   while i < t.len and t[i].isdigit(): i += 1
-  return i > 0 and i < t.len and (t[i] == '.' or t[i] == ')')
+  return i > 0 and i <= 9 and i < t.len and (t[i] == '.' or t[i] == ')')
 
 proc orderedDelimiter(t: string): char =
   var i = 0
