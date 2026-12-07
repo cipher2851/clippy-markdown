@@ -200,7 +200,7 @@ proc collectRefs(lines: seq[string]): Table[string, RefInfo] =
     if close + 1 >= t.len or t[close + 1] != ':': continue
     let label = normalizeRefLabel(t[1 .. close - 1])
     if label.len == 0: continue
-    let rest = if close + 2 < t.len: t[close + 2 .. ^1].strip() else: ""
+    let rest = if close + 2 < t.len: t[close + 2 .. ^1] else: ""
     let (url, title) = parseDestination(rest)
     if not result.hasKey(label):
       result[label] = RefInfo(url: url, title: title)

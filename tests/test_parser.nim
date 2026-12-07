@@ -110,6 +110,11 @@ suite "clippy markdown parser":
     let html = p.parse("[x]\n\n[x]:")
     check html.contains("<a href=''>x</a>")
 
+  test "reference definition with title only":
+    let p = newParser()
+    let html = p.parse("[x]\n\n[x]: \"title\"")
+    check html.contains("<a href='' title='title'>x</a>")
+
   test "first reference definition wins":
     let p = newParser()
     let html = p.parse("[x]\n\n[x]: /first\n[x]: /second")
