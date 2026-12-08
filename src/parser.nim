@@ -225,7 +225,7 @@ proc isHr(t: string): bool =
   count >= 3
 
 proc isListItem(t: string): bool =
-  if t.startsWith("* ") or t.startsWith("- ") or t.startsWith("+ "): return true
+  if t.len >= 2 and t[0] in {'*', '-', '+'} and t[1].isSpaceAscii(): return true
   var i = 0
   while i < t.len and t[i].isdigit(): i += 1
   if i > 0 and i <= 9 and i < t.len and (t[i] == '.' or t[i] == ')') and i + 1 < t.len and t[i + 1].isSpaceAscii(): return true
@@ -244,7 +244,7 @@ proc orderedDelimiter(t: string): char =
   return '\0'
 
 proc stripListMarker(t: string): string =
-  if t.startsWith("* ") or t.startsWith("- ") or t.startsWith("+ "):
+  if t.len >= 2 and t[0] in {'*', '-', '+'} and t[1].isSpaceAscii():
     return t[2 .. ^1]
   var i = 0
   while i < t.len and t[i].isdigit(): i += 1
