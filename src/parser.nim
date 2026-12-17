@@ -161,7 +161,11 @@ proc parseDestination(inner: string): (string, string) =
       let rest = if gt + 1 < s.len: s[gt + 1 .. ^1].strip() else: ""
       return (url, stripTitle(rest))
   let leadingSpace = inner.len > 0 and inner[0].isSpaceAscii()
-  if leadingSpace and (s.startsWith("\"") or s.startsWith("'") or s.startsWith("(")):
+  let titleOnly = leadingSpace and s.len >= 2 and (
+    (s.startsWith("\"") and s.endsWith("\"")) or
+    (s.startsWith("'") and s.endsWith("'")) or
+    (s.startsWith("(") and s.endsWith(")")))
+  if titleOnly:
     return ("", stripTitle(s))
   var depth = 0
   var i = 0
