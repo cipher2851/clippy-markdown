@@ -163,16 +163,27 @@ proc parseDestination(inner: string): (string, string) =
   let leadingSpace = inner.len > 0 and inner[0].isSpaceAscii()
   if leadingSpace and (s.startsWith("\"") or s.startsWith("'") or s.startsWith("(")):
     return ("", stripTitle(s))
-  var sp = -1
-  for i, ch in s:
-    if ch.isSpaceAscii():
-      sp = i
+  var depth = 0
+  var i = 0
+  while i < s.len:
+    let c = s[i]
+    if c == '\\' and i + 1 < s.len:
+      i += 2
+      continue
+    if c.isSpaceAscii() and depth == 0:
       break
-  if sp >= 0:
-    let url = s[0 .. sp - 1].strip()
-    let rest = if sp + 1 < s.len: s[sp + 1 .. ^1] else: ""
-    return (url, stripTitle(rest.strip()))
-  return (s, "")
+    if c == '(':
+      depth += 1
+    elif c == ')':
+      if depth > 0:
+        depth -= 1
+      else:
+        break
+    i += 1
+  let urlEnd = i
+  let url = if urlEnd > 0: s[0 .. urlEnd - 1].strip() else: ""
+  let rest = if urlEnd < s.len: s[urlEnd .. ^1] else: ""
+  return (url, stripTitle(rest.strip()))
 
 proc collectRefs(lines: seq[string]): Table[string, RefInfo] =
   result = initTable[string, RefInfo]()
