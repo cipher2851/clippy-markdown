@@ -35,16 +35,41 @@ proc escapeChar(c: char): string =
 
 const EscapableChars = {'!', '"', '#', '$', '%', '&', '\'', '(', ')', '*', '+', ',', '-', '.', '/', ':', ';', '<', '=', '>', '?', '@', '[', '\\', ']', '^', '_', '`', '{', '|', '}', '~'}
 
+proc isCompleteTitleDelimiter(s: string): bool =
+  let t = s.strip()
+  if t.len < 2: return false
+  var delim: char
+  if t[0] == '"' and t[^1] == '"':
+    delim = '"'
+  elif t[0] == '\'' and t[^1] == '\'' :
+    delim = '\''
+  elif t[0] == '(' and t[^1] == ')':
+    delim = ')'
+  else:
+    return false
+  if t.len >= 2 and t[^2] == '\\' and not (t.len >= 3 and t[^3] == '\\'):
+    return false
+  var i = 1
+  while i < t.len - 1:
+    if t[i] == '\\':
+      if i + 1 < t.len - 1:
+        i += 2
+      else:
+        i += 1
+      continue
+    if t[i] == delim:
+      return false
+    i += 1
+  return true
+
 proc stripTitle(s: string): string =
   let t = s.strip()
   if t.len == 0: return ""
-  if ((t.startsWith("\"") and t.endsWith("\"")) or
-     (t.startsWith("'") and t.endsWith("'")) or
-     (t.startsWith("(") and t.endsWith(")"))) and t.len >= 2:
-    if t.len == 2:
-      return ""
-    return t[1 .. ^2]
-  return ""
+  if not isCompleteTitleDelimiter(t):
+    return ""
+  if t.len == 2:
+    return ""
+  return t[1 .. ^2]
 
 proc normalizeRefLabel(s: string): string =
   result = ""
@@ -122,7 +147,7 @@ proc findClosingParen(s: string, openIdx: int): int =
       if c == '"':
         inDouble = false
     elif inSingle:
-      if c == '\'':
+      if c == '\'' :
         inSingle = false
     elif inAngle:
       if c == '>':
@@ -130,7 +155,7 @@ proc findClosingParen(s: string, openIdx: int): int =
     else:
       case c
       of '"': inDouble = true
-      of '\'': inSingle = true
+      of '\'' : inSingle = true
       of '<': inAngle = true
       of '(': depth += 1
       of ')':
@@ -161,10 +186,7 @@ proc parseDestination(inner: string): (string, string) =
       let rest = if gt + 1 < s.len: s[gt + 1 .. ^1].strip() else: ""
       return (url, stripTitle(rest))
   let leadingSpace = inner.len > 0 and inner[0].isSpaceAscii()
-  let titleOnly = leadingSpace and s.len >= 2 and (
-    (s.startsWith("\"") and s.endsWith("\"")) or
-    (s.startsWith("'") and s.endsWith("'")) or
-    (s.startsWith("(") and s.endsWith(")")))
+  let titleOnly = leadingSpace and isCompleteTitleDelimiter(s)
   if titleOnly:
     return ("", stripTitle(s))
   var depth = 0
