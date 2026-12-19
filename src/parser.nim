@@ -570,6 +570,15 @@ proc parseInline(text: string, refs: Table[string, RefInfo]): string =
       if j >= 0:
         i = j + 3
         continue
+    if text[i] == '\n':
+      if i >= 2 and text[i - 1] == ' ' and text[i - 2] == ' ':
+        if result.len >= 2 and result.endsWith("  "):
+          result = result[0 .. result.len - 3]
+        result.add "<br />"
+      else:
+        result.add " "
+      i += 1
+      continue
     result.add escapeHtml($text[i])
     i += 1
 
@@ -710,13 +719,21 @@ proc parse*(p: Parser, md: string): string =
     if blockIndent <= 3 and trimmed.startsWith(">"):
       var bqLines: seq[string] = @[]
       while i < n and lines[i].strip().startsWith(">"):
-        let bq = lines[i].strip()
+        let rawLine = lines[i]
+        let bq = rawLine.strip()
         if bq == ">":
-          bqLines.add ""
+          if rawLine.len >= 2 and rawLine[^1] == ' ' and rawLine[^2] == ' ':
+            bqLines.add "  "
+          else:
+            bqLines.add ""
         else:
-          bqLines.add bq[1 .. ^1].strip()
+          let inner = bq[1 .. ^1]
+          var text = inner.strip()
+          if rawLine.len >= 2 and rawLine[^1] == ' ' and rawLine[^2] == ' ':
+            text = text & "  "
+          bqLines.add text
         i += 1
-      outBlocks.add "<blockquote class='md-blockquote'>" & parseInline(bqLines.join(" "), p.refs) & "</blockquote>"
+      outBlocks.add "<blockquote class='md-blockquote'>" & parseInline(bqLines.join("\n"), p.refs) & "</blockquote>"
       continue
     if blockIndent <= 3 and trimmed.startsWith("$$") and trimmed.endsWith("$$") and trimmed.len > 4:
       outBlocks.add "<div class='math-display'>" & escapeHtml(trimmed[2 .. ^3]) & "</div>"
@@ -810,10 +827,14 @@ proc parse*(p: Parser, md: string): string =
       if leadingIndent(lines[i]) <= 3 and isRefDef(lines[i].strip()):
         i += 1
         continue
-      paraLines.add lines[i].strip()
+      let rawPara = lines[i]
+      var textLine = rawPara.strip()
+      if rawPara.len >= 2 and rawPara[^1] == ' ' and rawPara[^2] == ' ':
+        textLine = textLine & "  "
+      paraLines.add textLine
       i += 1
     if paraLines.len > 0:
-      outBlocks.add "<p>" & parseInline(paraLines.join(" "), p.refs) & "</p>"
+      outBlocks.add "<p>" & parseInline(paraLines.join("\n"), p.refs) & "</p>"
     continue
 
   if outBlocks.len > 0:
