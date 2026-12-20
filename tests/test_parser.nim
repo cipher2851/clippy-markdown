@@ -168,3 +168,20 @@ suite "clippy markdown parser":
   test "indented fenced code block strips common indentation":
     let p = newParser()
     check p.parse("  ```\n  code\n  ```") == "<pre><code>code</code></pre>"
+
+  test "parenthesized title supports balanced parentheses":
+    let p = newParser()
+    let html = p.parse("[x](/url (title (nested)))")
+    check html.contains("title='title (nested)'")
+
+  test "reference definition title supports balanced parentheses":
+    let p = newParser()
+    let html = p.parse("[x]\n\n[x]: /url (title (nested))")
+    check html.contains("title='title (nested)'")
+
+  test "angle bracket destination requires whitespace before title":
+    let p = newParser()
+    let html = p.parse("[x](<url> \"title\")")
+    check html.contains("title='title'")
+    let html2 = p.parse("[x](<url>\"title\")")
+    check not html2.contains("title='")

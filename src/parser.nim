@@ -49,6 +49,24 @@ proc isCompleteTitleDelimiter(s: string): bool =
     return false
   if t.len >= 2 and t[^2] == '\\' and not (t.len >= 3 and t[^3] == '\\'):
     return false
+  if delim == ')':
+    var depth = 0
+    var i = 1
+    while i < t.len - 1:
+      if t[i] == '\\':
+        if i + 1 < t.len - 1:
+          i += 2
+        else:
+          i += 1
+        continue
+      if t[i] == '(':
+        depth += 1
+      elif t[i] == ')':
+        if depth == 0:
+          return false
+        depth -= 1
+      i += 1
+    return depth == 0
   var i = 1
   while i < t.len - 1:
     if t[i] == '\\':
@@ -183,8 +201,13 @@ proc parseDestination(inner: string): (string, string) =
       idx += 1
     if gt >= 0:
       let url = if gt > 1: s[1 .. gt - 1] else: ""
-      let rest = if gt + 1 < s.len: s[gt + 1 .. ^1].strip() else: ""
-      return (url, stripTitle(rest))
+      let restRaw = if gt + 1 < s.len: s[gt + 1 .. ^1] else: ""
+      let title =
+        if restRaw.len > 0 and restRaw[0].isSpaceAscii():
+          stripTitle(restRaw.strip())
+        else:
+          ""
+      return (url, title)
   let leadingSpace = inner.len > 0 and inner[0].isSpaceAscii()
   let titleOnly = leadingSpace and isCompleteTitleDelimiter(s)
   if titleOnly:
