@@ -172,9 +172,15 @@ proc findClosingParen(s: string, openIdx: int): int =
         inAngle = false
     else:
       case c
-      of '"': inDouble = true
-      of '\'' : inSingle = true
-      of '<': inAngle = true
+      of '"':
+        if i == openIdx + 1 or (i > 0 and s[i - 1].isSpaceAscii()):
+          inDouble = true
+      of '\'' :
+        if i == openIdx + 1 or (i > 0 and s[i - 1].isSpaceAscii()):
+          inSingle = true
+      of '<':
+        if i == openIdx + 1 or (i > 0 and s[i - 1].isSpaceAscii()):
+          inAngle = true
       of '(': depth += 1
       of ')':
         depth -= 1
