@@ -173,10 +173,10 @@ proc findClosingParen(s: string, openIdx: int): int =
     else:
       case c
       of '"':
-        if i == openIdx + 1 or (i > 0 and s[i - 1].isSpaceAscii()):
+        if i > 0 and s[i - 1].isSpaceAscii():
           inDouble = true
       of '\'' :
-        if i == openIdx + 1 or (i > 0 and s[i - 1].isSpaceAscii()):
+        if i > 0 and s[i - 1].isSpaceAscii():
           inSingle = true
       of '<':
         if i == openIdx + 1 or (i > 0 and s[i - 1].isSpaceAscii()):
@@ -602,7 +602,7 @@ proc parseInline(text: string, refs: Table[string, RefInfo]): string =
     if text[i] == '\n':
       if i >= 2 and text[i - 1] == ' ' and text[i - 2] == ' ':
         if result.len >= 2 and result.endsWith("  "):
-          result = result[0 .. result.len - 3]
+          setLen(result, result.len - 2)
         result.add "<br />"
       else:
         result.add " "
