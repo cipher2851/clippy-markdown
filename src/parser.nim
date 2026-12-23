@@ -35,6 +35,17 @@ proc escapeChar(c: char): string =
 
 const EscapableChars = {'!', '"', '#', '$', '%', '&', '\'', '(', ')', '*', '+', ',', '-', '.', '/', ':', ';', '<', '=', '>', '?', '@', '[', '\\', ']', '^', '_', '`', '{', '|', '}', '~'}
 
+proc unescapeMarkdown(s: string): string =
+  result = ""
+  var i = 0
+  while i < s.len:
+    if s[i] == '\\' and i + 1 < s.len and s[i + 1] in EscapableChars:
+      result.add s[i + 1]
+      i += 2
+    else:
+      result.add s[i]
+      i += 1
+
 proc isCompleteTitleDelimiter(s: string): bool =
   let t = s.strip()
   if t.len < 2: return false
@@ -206,18 +217,18 @@ proc parseDestination(inner: string): (string, string) =
         break
       idx += 1
     if gt >= 0:
-      let url = if gt > 1: s[1 .. gt - 1] else: ""
+      let url = unescapeMarkdown(if gt > 1: s[1 .. gt - 1] else: "")
       let restRaw = if gt + 1 < s.len: s[gt + 1 .. ^1] else: ""
       let title =
         if restRaw.len > 0 and restRaw[0].isSpaceAscii():
-          stripTitle(restRaw.strip())
+          unescapeMarkdown(stripTitle(restRaw.strip()))
         else:
           ""
       return (url, title)
   let leadingSpace = inner.len > 0 and inner[0].isSpaceAscii()
   let titleOnly = leadingSpace and isCompleteTitleDelimiter(s)
   if titleOnly:
-    return ("", stripTitle(s))
+    return ("", unescapeMarkdown(stripTitle(s)))
   var depth = 0
   var i = 0
   while i < s.len:
@@ -238,7 +249,7 @@ proc parseDestination(inner: string): (string, string) =
   let urlEnd = i
   let url = if urlEnd > 0: s[0 .. urlEnd - 1].strip() else: ""
   let rest = if urlEnd < s.len: s[urlEnd .. ^1] else: ""
-  return (url, stripTitle(rest.strip()))
+  return (unescapeMarkdown(url), unescapeMarkdown(stripTitle(rest.strip())))
 
 proc collectRefs(lines: seq[string]): Table[string, RefInfo] =
   result = initTable[string, RefInfo]()
