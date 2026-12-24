@@ -58,7 +58,12 @@ proc isCompleteTitleDelimiter(s: string): bool =
     delim = ')'
   else:
     return false
-  if t.len >= 2 and t[^2] == '\\' and not (t.len >= 3 and t[^3] == '\\'):
+  var backslashCount = 0
+  var idx = t.len - 2
+  while idx >= 0 and t[idx] == '\\':
+    backslashCount += 1
+    idx -= 1
+  if backslashCount mod 2 == 1:
     return false
   if delim == ')':
     var depth = 0
