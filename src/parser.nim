@@ -69,11 +69,8 @@ proc isCompleteTitleDelimiter(s: string): bool =
     var depth = 0
     var i = 1
     while i < t.len - 1:
-      if t[i] == '\\':
-        if i + 1 < t.len - 1:
-          i += 2
-        else:
-          i += 1
+      if t[i] == '\\' and i + 1 < t.len - 1 and t[i + 1] in EscapableChars:
+        i += 2
         continue
       if t[i] == '(':
         depth += 1
@@ -85,11 +82,8 @@ proc isCompleteTitleDelimiter(s: string): bool =
     return depth == 0
   var i = 1
   while i < t.len - 1:
-    if t[i] == '\\':
-      if i + 1 < t.len - 1:
-        i += 2
-      else:
-        i += 1
+    if t[i] == '\\' and i + 1 < t.len - 1 and t[i + 1] in EscapableChars:
+      i += 2
       continue
     if t[i] == delim:
       return false
@@ -125,11 +119,8 @@ proc findMatchingBracket(s: string, openIdx: int): int =
   var i = openIdx
   while i < s.len:
     let c = s[i]
-    if c == '\\':
-      if i + 1 < s.len:
-        i += 2
-      else:
-        i += 1
+    if c == '\\' and i + 1 < s.len and s[i + 1] in EscapableChars:
+      i += 2
       continue
     if c == '`':
       let start = i
@@ -174,7 +165,7 @@ proc findClosingParen(s: string, openIdx: int): int =
   var inAngle = false
   while i < s.len:
     let c = s[i]
-    if c == '\\' and i + 1 < s.len:
+    if c == '\\' and i + 1 < s.len and s[i + 1] in EscapableChars:
       i += 2
       continue
     if inDouble:
@@ -214,7 +205,7 @@ proc parseDestination(inner: string): (string, string) =
     var gt = -1
     var idx = 1
     while idx < s.len:
-      if s[idx] == '\\' and idx + 1 < s.len:
+      if s[idx] == '\\' and idx + 1 < s.len and s[idx + 1] in EscapableChars:
         idx += 2
         continue
       if s[idx] == '>':
@@ -238,7 +229,7 @@ proc parseDestination(inner: string): (string, string) =
   var i = 0
   while i < s.len:
     let c = s[i]
-    if c == '\\' and i + 1 < s.len:
+    if c == '\\' and i + 1 < s.len and s[i + 1] in EscapableChars:
       i += 2
       continue
     if c.isSpaceAscii() and depth == 0:
