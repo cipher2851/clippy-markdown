@@ -608,8 +608,8 @@ proc parseInline(text: string, refs: Table[string, RefInfo]): string =
         continue
     if text[i] == '\n':
       if i >= 2 and text[i - 1] == ' ' and text[i - 2] == ' ':
-        if result.len >= 2 and result.endsWith("  "):
-          setLen(result, result.len - 2)
+        while result.len > 0 and result[^1] == ' ':
+          setLen(result, result.len - 1)
         result.add "<br />"
       else:
         result.add " "
