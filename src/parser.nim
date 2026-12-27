@@ -328,7 +328,7 @@ proc stripListMarker(t: string): string =
   var i = 0
   while i < t.len and t[i].isdigit(): i += 1
   if i < t.len and (t[i] == '.' or t[i] == ')'):
-    return t[i + 1 .. ^1].strip()
+    return t[i + 1 .. ^1]
   return t
 
 proc stripIndent(s: string, cols: int = 4): string =
@@ -820,7 +820,10 @@ proc parse*(p: Parser, md: string): string =
         if ordered and orderedDelimiter(itemLine) != orderedDelim: break
         if not ordered and (itemLine.len == 0 or itemLine[0] != bulletMarker): break
         let t = itemLine
-        let content = stripListMarker(t).strip()
+        let rawContent = stripListMarker(t)
+        var content = rawContent.strip()
+        if rawContent.len >= 2 and rawContent[^1] == ' ' and rawContent[^2] == ' ':
+          content = content & "  "
         var itemHtml = ""
         if content.startsWith("[ ] ") or content.startsWith("[x] ") or content.startsWith("[X] "):
           let rest = content[4 .. ^1]
