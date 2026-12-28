@@ -814,7 +814,8 @@ proc parse*(p: Parser, md: string): string =
       var items: seq[string] = @[]
       while true:
         if i >= n: break
-        let itemLine = lines[i].strip()
+        let rawItemLine = lines[i]
+        let itemLine = rawItemLine.strip()
         if not isListItem(itemLine): break
         if isOrderedItem(itemLine) != ordered: break
         if ordered and orderedDelimiter(itemLine) != orderedDelim: break
@@ -822,8 +823,9 @@ proc parse*(p: Parser, md: string): string =
         let t = itemLine
         let rawContent = stripListMarker(t)
         var content = rawContent.strip()
-        if rawContent.len >= 2 and rawContent[^1] == ' ' and rawContent[^2] == ' ':
-          content = content & "  "
+        let trailingHardBreak = rawItemLine.len >= 2 and rawItemLine[^1] == ' ' and rawItemLine[^2] == ' '
+        if trailingHardBreak:
+          content = content & "  \n"
         var itemHtml = ""
         if content.startsWith("[ ] ") or content.startsWith("[x] ") or content.startsWith("[X] "):
           let rest = content[4 .. ^1]
