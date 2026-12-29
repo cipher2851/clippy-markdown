@@ -754,21 +754,30 @@ proc parse*(p: Parser, md: string): string =
       continue
     if blockIndent <= 3 and trimmed.startsWith(">"):
       var bqLines: seq[string] = @[]
+      var lastBqHardBreak = false
       while i < n and lines[i].strip().startsWith(">"):
         let rawLine = lines[i]
         let bq = rawLine.strip()
+        let trailingHardBreak = rawLine.len >= 2 and rawLine[^1] == ' ' and rawLine[^2] == ' '
         if bq == ">":
-          if rawLine.len >= 2 and rawLine[^1] == ' ' and rawLine[^2] == ' ':
+          if trailingHardBreak:
             bqLines.add "  "
+            lastBqHardBreak = true
           else:
             bqLines.add ""
+            lastBqHardBreak = false
         else:
           let inner = bq[1 .. ^1]
           var text = inner.strip()
-          if rawLine.len >= 2 and rawLine[^1] == ' ' and rawLine[^2] == ' ':
+          if trailingHardBreak:
             text = text & "  "
+            lastBqHardBreak = true
+          else:
+            lastBqHardBreak = false
           bqLines.add text
         i += 1
+      if lastBqHardBreak and bqLines.len > 0:
+        bqLines[^1] = bqLines[^1] & "\n"
       outBlocks.add "<blockquote class='md-blockquote'>" & parseInline(bqLines.join("\n"), p.refs) & "</blockquote>"
       continue
     if blockIndent <= 3 and trimmed.startsWith("$$") and trimmed.endsWith("$$") and trimmed.len > 4:
@@ -864,17 +873,24 @@ proc parse*(p: Parser, md: string): string =
       outBlocks.add "<pre><code>" & escapeHtml(codeLines.join("\n")) & "</code></pre>"
       continue
     var paraLines: seq[string] = @[]
+    var lastParaHardBreak = false
     while i < n and lines[i].strip() != "" and not isBlockStart(lines[i].strip(), lines, i):
       if leadingIndent(lines[i]) <= 3 and isRefDef(lines[i].strip()):
         i += 1
         continue
       let rawPara = lines[i]
       var textLine = rawPara.strip()
-      if rawPara.len >= 2 and rawPara[^1] == ' ' and rawPara[^2] == ' ':
+      let trailingHardBreak = rawPara.len >= 2 and rawPara[^1] == ' ' and rawPara[^2] == ' '
+      if trailingHardBreak:
         textLine = textLine & "  "
+        lastParaHardBreak = true
+      else:
+        lastParaHardBreak = false
       paraLines.add textLine
       i += 1
     if paraLines.len > 0:
+      if lastParaHardBreak:
+        paraLines[^1] = paraLines[^1] & "\n"
       outBlocks.add "<p>" & parseInline(paraLines.join("\n"), p.refs) & "</p>"
     continue
 
