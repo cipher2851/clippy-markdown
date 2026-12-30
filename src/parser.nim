@@ -429,6 +429,10 @@ proc parseInline(text: string, refs: Table[string, RefInfo]): string =
   var i = 0
   let n = text.len
   while i < n:
+    if text[i] == '\\' and i + 1 < n and text[i + 1] == '\n':
+      result.add "<br />"
+      i += 2
+      continue
     if text[i] == '\\' and i + 1 < n:
       let c = text[i + 1]
       if c in EscapableChars:
@@ -758,10 +762,14 @@ proc parse*(p: Parser, md: string): string =
       while i < n and lines[i].strip().startsWith(">"):
         let rawLine = lines[i]
         let bq = rawLine.strip()
-        let trailingHardBreak = rawLine.len >= 2 and rawLine[^1] == ' ' and rawLine[^2] == ' '
+        let trailingTwoSpaces = rawLine.len >= 2 and rawLine[^1] == ' ' and rawLine[^2] == ' '
+        let trailingBackslash = rawLine.len > 0 and rawLine[^1] == '\\'
         if bq == ">":
-          if trailingHardBreak:
+          if trailingTwoSpaces:
             bqLines.add "  "
+            lastBqHardBreak = true
+          elif trailingBackslash:
+            bqLines.add ""
             lastBqHardBreak = true
           else:
             bqLines.add ""
@@ -769,8 +777,10 @@ proc parse*(p: Parser, md: string): string =
         else:
           let inner = bq[1 .. ^1]
           var text = inner.strip()
-          if trailingHardBreak:
+          if trailingTwoSpaces:
             text = text & "  "
+            lastBqHardBreak = true
+          elif trailingBackslash:
             lastBqHardBreak = true
           else:
             lastBqHardBreak = false
@@ -832,9 +842,12 @@ proc parse*(p: Parser, md: string): string =
         let t = itemLine
         let rawContent = stripListMarker(t)
         var content = rawContent.strip()
-        let trailingHardBreak = rawItemLine.len >= 2 and rawItemLine[^1] == ' ' and rawItemLine[^2] == ' '
-        if trailingHardBreak:
+        let trailingTwoSpaces = rawItemLine.len >= 2 and rawItemLine[^1] == ' ' and rawItemLine[^2] == ' '
+        let trailingBackslash = rawItemLine.len > 0 and rawItemLine[^1] == '\\'
+        if trailingTwoSpaces:
           content = content & "  \n"
+        elif trailingBackslash:
+          content = content & "\n"
         var itemHtml = ""
         if content.startsWith("[ ] ") or content.startsWith("[x] ") or content.startsWith("[X] "):
           let rest = content[4 .. ^1]
@@ -880,9 +893,12 @@ proc parse*(p: Parser, md: string): string =
         continue
       let rawPara = lines[i]
       var textLine = rawPara.strip()
-      let trailingHardBreak = rawPara.len >= 2 and rawPara[^1] == ' ' and rawPara[^2] == ' '
-      if trailingHardBreak:
+      let trailingTwoSpaces = rawPara.len >= 2 and rawPara[^1] == ' ' and rawPara[^2] == ' '
+      let trailingBackslash = rawPara.len > 0 and rawPara[^1] == '\\'
+      if trailingTwoSpaces:
         textLine = textLine & "  "
+        lastParaHardBreak = true
+      elif trailingBackslash:
         lastParaHardBreak = true
       else:
         lastParaHardBreak = false

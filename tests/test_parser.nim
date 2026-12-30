@@ -20,5 +20,14 @@ suite "clippy markdown parser":
   test "hard line break in blockquote":
     check newParser().parse("> item  ").contains("<br />")
 
+  test "backslash hard line break in paragraph":
+    check newParser().parse("Hello\\" & "\n" & "World").contains("<br />")
+
+  test "backslash hard line break in list item":
+    check newParser().parse("- item\\" & "\n").contains("<br />")
+
+  test "backslash hard line break in blockquote":
+    check newParser().parse("> item\\" & "\n").contains("<br />")
+
   test "inline link":
     check newParser().parse("[x](https://example.com)").contains("<a href='https://example.com'>x</a>")
