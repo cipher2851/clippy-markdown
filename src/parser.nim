@@ -69,7 +69,7 @@ proc isCompleteTitleDelimiter(s: string): bool =
     var depth = 0
     var i = 1
     while i < t.len - 1:
-      if t[i] == '\\' and i + 1 < t.len - 1 and t[i + 1] in EscapableChars:
+      if t[i] == '\\' and i + 1 < t.len and t[i + 1] in EscapableChars:
         i += 2
         continue
       if t[i] == '(':
@@ -82,7 +82,7 @@ proc isCompleteTitleDelimiter(s: string): bool =
     return depth == 0
   var i = 1
   while i < t.len - 1:
-    if t[i] == '\\' and i + 1 < t.len - 1 and t[i + 1] in EscapableChars:
+    if t[i] == '\\' and i + 1 < t.len and t[i + 1] in EscapableChars:
       i += 2
       continue
     if t[i] == delim:
@@ -763,13 +763,9 @@ proc parse*(p: Parser, md: string): string =
         let rawLine = lines[i]
         let bq = rawLine.strip()
         let trailingTwoSpaces = rawLine.len >= 2 and rawLine[^1] == ' ' and rawLine[^2] == ' '
-        let trailingBackslash = rawLine.len > 0 and rawLine[^1] == '\\'
         if bq == ">":
           if trailingTwoSpaces:
             bqLines.add "  "
-            lastBqHardBreak = true
-          elif trailingBackslash:
-            bqLines.add ""
             lastBqHardBreak = true
           else:
             bqLines.add ""
@@ -777,6 +773,7 @@ proc parse*(p: Parser, md: string): string =
         else:
           let inner = bq[1 .. ^1]
           var text = inner.strip()
+          let trailingBackslash = text.len > 0 and text[^1] == '\\'
           if trailingTwoSpaces:
             text = text & "  "
             lastBqHardBreak = true
@@ -843,7 +840,7 @@ proc parse*(p: Parser, md: string): string =
         let rawContent = stripListMarker(t)
         var content = rawContent.strip()
         let trailingTwoSpaces = rawItemLine.len >= 2 and rawItemLine[^1] == ' ' and rawItemLine[^2] == ' '
-        let trailingBackslash = rawItemLine.len > 0 and rawItemLine[^1] == '\\'
+        let trailingBackslash = content.len > 0 and content[^1] == '\\'
         if trailingTwoSpaces:
           content = content & "  \n"
         elif trailingBackslash:
@@ -894,7 +891,7 @@ proc parse*(p: Parser, md: string): string =
       let rawPara = lines[i]
       var textLine = rawPara.strip()
       let trailingTwoSpaces = rawPara.len >= 2 and rawPara[^1] == ' ' and rawPara[^2] == ' '
-      let trailingBackslash = rawPara.len > 0 and rawPara[^1] == '\\'
+      let trailingBackslash = textLine.len > 0 and textLine[^1] == '\\'
       if trailingTwoSpaces:
         textLine = textLine & "  "
         lastParaHardBreak = true

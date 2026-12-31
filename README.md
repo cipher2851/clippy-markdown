@@ -38,7 +38,7 @@ Use `--help` for the full command-line options.
 - Blockquotes, horizontal rules, footnotes, and task lists
 - Inline and display math
 - Escaped characters and HTML comments
-- Hard line breaks (two trailing spaces)
+- Hard line breaks (two trailing spaces or a trailing backslash)
 - Extensible via a simple plugin system
 
 ## Plugins
