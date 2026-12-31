@@ -430,9 +430,15 @@ proc parseInline(text: string, refs: Table[string, RefInfo]): string =
   let n = text.len
   while i < n:
     if text[i] == '\\' and i + 1 < n and text[i + 1] == '\n':
-      result.add "<br />"
-      i += 2
-      continue
+      var precedingBackslashes = 0
+      var j = i - 1
+      while j >= 0 and text[j] == '\\':
+        precedingBackslashes += 1
+        j -= 1
+      if precedingBackslashes mod 2 == 0:
+        result.add "<br />"
+        i += 2
+        continue
     if text[i] == '\\' and i + 1 < n:
       let c = text[i + 1]
       if c in EscapableChars:
@@ -773,7 +779,12 @@ proc parse*(p: Parser, md: string): string =
         else:
           let inner = bq[1 .. ^1]
           var text = inner.strip()
-          let trailingBackslash = text.len > 0 and text[^1] == '\\'
+          var trailingBackslashCount = 0
+          var bsIdx = rawLine.len - 1
+          while bsIdx >= 0 and rawLine[bsIdx] == '\\':
+            trailingBackslashCount += 1
+            bsIdx -= 1
+          let trailingBackslash = trailingBackslashCount > 0 and (trailingBackslashCount mod 2 == 1)
           if trailingTwoSpaces:
             text = text & "  "
             lastBqHardBreak = true
@@ -781,6 +792,8 @@ proc parse*(p: Parser, md: string): string =
             lastBqHardBreak = true
           else:
             lastBqHardBreak = false
+            if text.len > 0 and text[^1] == '\\' and rawLine.len > 0 and rawLine[^1].isSpaceAscii():
+              text.add ' '
           bqLines.add text
         i += 1
       if lastBqHardBreak and bqLines.len > 0:
@@ -840,11 +853,19 @@ proc parse*(p: Parser, md: string): string =
         let rawContent = stripListMarker(t)
         var content = rawContent.strip()
         let trailingTwoSpaces = rawItemLine.len >= 2 and rawItemLine[^1] == ' ' and rawItemLine[^2] == ' '
-        let trailingBackslash = content.len > 0 and content[^1] == '\\'
+        var trailingBackslashCount = 0
+        var bsIdx = rawItemLine.len - 1
+        while bsIdx >= 0 and rawItemLine[bsIdx] == '\\':
+          trailingBackslashCount += 1
+          bsIdx -= 1
+        let trailingBackslash = trailingBackslashCount > 0 and (trailingBackslashCount mod 2 == 1)
         if trailingTwoSpaces:
           content = content & "  \n"
         elif trailingBackslash:
           content = content & "\n"
+        else:
+          if content.len > 0 and content[^1] == '\\' and rawItemLine.len > 0 and rawItemLine[^1].isSpaceAscii():
+            content.add ' '
         var itemHtml = ""
         if content.startsWith("[ ] ") or content.startsWith("[x] ") or content.startsWith("[X] "):
           let rest = content[4 .. ^1]
@@ -891,7 +912,12 @@ proc parse*(p: Parser, md: string): string =
       let rawPara = lines[i]
       var textLine = rawPara.strip()
       let trailingTwoSpaces = rawPara.len >= 2 and rawPara[^1] == ' ' and rawPara[^2] == ' '
-      let trailingBackslash = textLine.len > 0 and textLine[^1] == '\\'
+      var trailingBackslashCount = 0
+      var bsIdx = rawPara.len - 1
+      while bsIdx >= 0 and rawPara[bsIdx] == '\\':
+        trailingBackslashCount += 1
+        bsIdx -= 1
+      let trailingBackslash = trailingBackslashCount > 0 and (trailingBackslashCount mod 2 == 1)
       if trailingTwoSpaces:
         textLine = textLine & "  "
         lastParaHardBreak = true
@@ -899,6 +925,8 @@ proc parse*(p: Parser, md: string): string =
         lastParaHardBreak = true
       else:
         lastParaHardBreak = false
+        if textLine.len > 0 and textLine[^1] == '\\' and rawPara.len > 0 and rawPara[^1].isSpaceAscii():
+          textLine.add ' '
       paraLines.add textLine
       i += 1
     if paraLines.len > 0:

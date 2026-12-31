@@ -29,5 +29,11 @@ suite "clippy markdown parser":
   test "backslash hard line break in blockquote":
     check newParser().parse("> item\\" & "\n").contains("<br />")
 
+  test "escaped backslash does not create hard line break":
+    check not newParser().parse("Hello\\\\" & "\n" & "World").contains("<br />")
+
+  test "backslash with trailing space is not a hard break":
+    check not newParser().parse("Hello\\ " & "\n" & "World").contains("<br />")
+
   test "inline link":
     check newParser().parse("[x](https://example.com)").contains("<a href='https://example.com'>x</a>")
